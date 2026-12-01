@@ -6,7 +6,8 @@
  * hal_timers.h - Configuración de temporizadores de hardware
  * ============================================================
  * Configuración del Timer5 de 16 bits en modo CTC (Clear Timer on Compare Match)
- * con prescaler /64 para generar una base de tiempo periódica exacta cada 250 ms.
+ * con prescaler /64: base de 250 ms; cada 4 interrupciones (1 s) se habilita
+ * el envío de la telemetría.
  * ============================================================
  */
 

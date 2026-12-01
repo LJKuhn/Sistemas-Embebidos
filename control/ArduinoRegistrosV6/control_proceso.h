@@ -49,8 +49,11 @@ void pulse2() {
 }
 
 void caudal() {
+  uint8_t sreg = SREG;   // guardar estado de interrupciones
+  cli();                 // deshabilitar interrupciones durante la copia
   cantidad1 = waterFlow1;
   cantidad2 = waterFlow2;
+  SREG = sreg;           // restaurar estado anterior
 }
 
 void frenadoReposicion() {
