@@ -46,7 +46,6 @@ float pulsosnecesarios2 = 11760.0;
 float PORCENTAJE_CORTE_VACIADO = 5.0;
 
 // Temporizadores de ciclo
-unsigned long tiempoEnvio = 0;
 unsigned long tiempoMonitoreo = 0;
 unsigned long tiempoLecturaNivel = 0;
 const unsigned long INTERVALO_LECTURA_NIVEL = 100;
@@ -60,7 +59,8 @@ unsigned long TiempoMotorOff = 5000;
 int g = 0;
 char valor = 'F';
 byte flagTransmicion = 1;
-volatile uint8_t flagTick250ms = 0;
+volatile uint8_t contadorTicks250ms = 0;
+volatile uint8_t flagEnvioTelemetria = 0;
 byte continuar = 0;
 int convinacion = 0;
 int bomboSeleccionado = 0;
@@ -159,9 +159,14 @@ ISR(USART0_RX_vect) {
   uart0_rx_isr();
 }
 
-// Interrupción periódica Timer5 (cada 250 ms): marca tick sin bloquear ni usar delay()
+// Interrupción periódica Timer5: base de 250 ms; cada 4 interrupciones (1 s) se habilita
+// el envío de la telemetría
 ISR(TIMER5_COMPA_vect) {
-  flagTick250ms = 1;
+  contadorTicks250ms++;
+  if (contadorTicks250ms >= 4) {
+    contadorTicks250ms = 0;
+    flagEnvioTelemetria = 1;
+  }
 }
 
 // Interrupción externa INT4 para caudalímetro 1 (Pin 2 = PE4)
@@ -239,9 +244,9 @@ void loop() {
   }
 
   // Transmisión periódica a Raspberry Pi cada 1 segundo
-  if ((tiempoEnvio + 1000) <= millis()) {
+  if (flagEnvioTelemetria) {
+    flagEnvioTelemetria = 0;
     enviarValores();
-    tiempoEnvio = millis();
   }
 
   // Control de procesos y actualización de caudal

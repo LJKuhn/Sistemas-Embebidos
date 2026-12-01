@@ -16,7 +16,6 @@
 // ============================================================
 // TEMPORIZACIÓN
 // ============================================================
-extern unsigned long tiempoEnvio;
 extern unsigned long tiempoMonitoreo;
 extern unsigned long tiempoLecturaNivel;
 extern const unsigned long INTERVALO_LECTURA_NIVEL;
@@ -32,7 +31,8 @@ extern unsigned long TiempoMotorOff;
 extern int g;
 extern char valor;
 extern byte flagTransmicion;
-extern volatile uint8_t flagTick250ms;
+extern volatile uint8_t contadorTicks250ms;
+extern volatile uint8_t flagEnvioTelemetria;
 extern byte continuar;
 extern int convinacion;
 extern int bomboSeleccionado;
