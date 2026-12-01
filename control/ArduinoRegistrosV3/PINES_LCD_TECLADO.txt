@@ -20,13 +20,12 @@ A) TECLADO MATRICIAL 4x4:
 B) PANTALLA LCD 20x4:
    >>> REQUIERE 2 ELEMENTOS PASIVOS SENCILLOS: <<<
 
-   1. Potenciómetro de 10k ohm (o Trimpot multivuelta) para CONTRASTE (Pin 3 - V0):
-      - Extremo 1 del potenciómetro  --> +5V
-      - Extremo 2 del potenciómetro  --> GND
-      - Pata central (cursor)        --> Pin 3 (V0) del LCD
-      * Si no tenés potenciómetro a mano: podés poner una resistencia fija de 
-        1k a 2.2k ohm conectada entre el Pin 3 (V0) y GND (le da un contraste 
-        fijo estándar), aunque con el potenciómetro se ajusta perfecto.
+   1. Divisor resistivo de 10k y 2.7k ohm para CONTRASTE FIJO (Pin 3 - V0):
+      - Resistencia de 10k ohm  --> Un extremo a +5V, el otro extremo al Pin 3 (V0) del LCD
+      - Resistencia de 2.7k ohm --> Un extremo al Pin 3 (V0) del LCD, el otro extremo a GND
+      - Nodo medio (V0)        --> Tensión fija de ~1.06V (contraste óptimo para HD44780)
+      * Ventaja industrial: Al no usar un potenciómetro mecánico, se evitan falsos 
+        contactos y descalibraciones por vibraciones en piso de planta.
 
    2. Resistencia de 220 ohm (o 330 ohm, 1/4W) para BACKLIGHT (Pin 15 - Ánodo A):
       - +5V del Arduino  --> Resistencia de 220 ohm --> Pin 15 (A) del LCD.
@@ -48,7 +47,7 @@ PIN LCD | NOMBRE PIN | FUNCIÓN / DESCRIPCIÓN         | CONEXIÓN / RESISTENCIA
 --------+------------+-------------------------------+---------------------------------------+--------
 Pin 1   | VSS        | Masa / Tierra                 | GND (Directo)                         | -
 Pin 2   | VDD        | Alimentación lógica (+5V)     | +5V (Directo)                         | -
-Pin 3   | V0         | Ajuste de contraste           | Pata central Potenciómetro 10k        | -
+Pin 3   | V0         | Ajuste de contraste fijo      | Divisor resistivo (10k a +5V, 2.7k a GND) | -
 Pin 4   | RS         | Selección de Registro         | Pin Digital 30 (Directo)              | PC7
 Pin 5   | RW         | Lectura / Escritura           | GND (Solo escritura, directo)         | -
 Pin 6   | E          | Enable (Habilitación de pulso)| Pin Digital 31 (Directo)              | PC6
@@ -103,13 +102,17 @@ FUNCIONES DE LAS TECLAS EN EL SISTEMA:
 
   +5V ---------+-------------------------+
                |                         |
-              [ ] Potenciómetro         [ ] Resistencia 220 ohm
+              [ ] Resistencia           [ ] Resistencia 220 ohm
               [ ] 10k                   [ ] (1/4 Watt)
               [ ]                        |
                |                         |
-  GND ---------+                         +---> Pin 15 LCD (Ánodo Backlight A)
+               +---> Pin 3 LCD (V0)      +---> Pin 15 LCD (Ánodo Backlight A)
                |
-               +---> Pin 3 LCD (Contraste V0)
+              [ ] Resistencia
+              [ ] 2.7k
+              [ ]
+               |
+  GND ---------+
 
   GND ---------------------------------------> Pin 16 LCD (Cátodo Backlight K)
   GND ---------------------------------------> Pin 5  LCD (RW - Escritura)
