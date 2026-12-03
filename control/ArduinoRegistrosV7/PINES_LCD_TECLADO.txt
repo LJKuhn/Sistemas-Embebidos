@@ -1,0 +1,124 @@
+================================================================================
+CONEXIÓN DE PINES: PANTALLA LCD 20x4 Y TECLADO MATRICIAL 4x4
+MICROCONTROLADOR: ARDUINO MEGA 2560 (ATmega2560)
+PROYECTO: SISTEMA SCADA - REGISTROS DIRECTOS
+================================================================================
+
+--------------------------------------------------------------------------------
+1. RESUMEN RÁPIDO: ¿QUÉ RESISTENCIAS SE NECESITAN?
+--------------------------------------------------------------------------------
+
+A) TECLADO MATRICIAL 4x4:
+   >>> NO LLEVA NINGUNA RESISTENCIA EXTERNA. <<<
+   - Motivo: El ATmega2560 cuenta con resistencias PULL-UP internas (de entre 
+     20k y 50k ohm) integradas en el propio chip.
+   - En el código (`hal_teclado.h`) se activan estas resistencias mediante los
+     registros del microcontrolador (`PORTA |= 0x0F` en los pines de entrada).
+   - Conexión: Directa con cables desde las 8 patas del teclado a los pines 
+     22 a 29 del Arduino Mega.
+
+B) PANTALLA LCD 20x4:
+   >>> REQUIERE 2 ELEMENTOS PASIVOS SENCILLOS: <<<
+
+   1. Divisor resistivo de 10k y 2.7k ohm para CONTRASTE FIJO (Pin 3 - V0):
+      - Resistencia de 10k ohm  --> Un extremo a +5V, el otro extremo al Pin 3 (V0) del LCD
+      - Resistencia de 2.7k ohm --> Un extremo al Pin 3 (V0) del LCD, el otro extremo a GND
+      - Nodo medio (V0)        --> Tensión fija de ~1.06V (contraste óptimo para HD44780)
+      * Ventaja industrial: Al no usar un potenciómetro mecánico, se evitan falsos 
+        contactos y descalibraciones por vibraciones en piso de planta.
+
+   2. Resistencia de 220 ohm (o 330 ohm, 1/4W) para BACKLIGHT (Pin 15 - Ánodo A):
+      - +5V del Arduino  --> Resistencia de 220 ohm --> Pin 15 (A) del LCD.
+      - Pin 16 (K) del LCD --> Directo a GND.
+      * Es fundamental para limitar la corriente del LED de iluminación de fondo 
+        y no quemarlo ni sobrecargar la línea de 5V.
+
+   3. Líneas de datos y control (RS, E, D4, D5, D6, D7):
+      - NO llevan resistencias; van directo a los pines 30 a 35 del Arduino.
+
+
+--------------------------------------------------------------------------------
+2. PANTALLA LCD 20x4 (Controlador HD44780 - Modo 4 Bits)
+--------------------------------------------------------------------------------
+El display LCD se controla directamente mediante los registros del PUERTO C (PORTC, DDRC).
+Funciona en modo de 4 bits de datos, por lo que los pines D0, D1, D2 y D3 del LCD quedan sin conectar.
+
+PIN LCD | NOMBRE PIN | FUNCIÓN / DESCRIPCIÓN         | CONEXIÓN / RESISTENCIA                | PUERTO
+--------+------------+-------------------------------+---------------------------------------+--------
+Pin 1   | VSS        | Masa / Tierra                 | GND (Directo)                         | -
+Pin 2   | VDD        | Alimentación lógica (+5V)     | +5V (Directo)                         | -
+Pin 3   | V0         | Ajuste de contraste fijo      | Divisor resistivo (10k a +5V, 2.7k a GND) | -
+Pin 4   | RS         | Selección de Registro         | Pin Digital 30 (Directo)              | PC7
+Pin 5   | RW         | Lectura / Escritura           | GND (Solo escritura, directo)         | -
+Pin 6   | E          | Enable (Habilitación de pulso)| Pin Digital 31 (Directo)              | PC6
+Pin 7   | D0         | Bus de datos bit 0            | NO CONECTAR (Modo 4 bits)             | -
+Pin 8   | D1         | Bus de datos bit 1            | NO CONECTAR (Modo 4 bits)             | -
+Pin 9   | D2         | Bus de datos bit 2            | NO CONECTAR (Modo 4 bits)             | -
+Pin 10  | D3         | Bus de datos bit 3            | NO CONECTAR (Modo 4 bits)             | -
+Pin 11  | D4         | Bus de datos bit 4            | Pin Digital 32 (Directo)              | PC5
+Pin 12  | D5         | Bus de datos bit 5            | Pin Digital 33 (Directo)              | PC4
+Pin 13  | D6         | Bus de datos bit 6            | Pin Digital 34 (Directo)              | PC3
+Pin 14  | D7         | Bus de datos bit 7            | Pin Digital 35 (Directo)              | PC2
+Pin 15  | A (LED+)   | Ánodo luz de fondo (Backlight)| A +5V pasando por RESISTENCIA 220 ohm | -
+Pin 16  | K (LED-)   | Cátodo luz de fondo           | GND (Directo)                         | -
+
+
+--------------------------------------------------------------------------------
+3. TECLADO MATRICIAL 4x4 (Keypad 16 teclas)
+--------------------------------------------------------------------------------
+El teclado matricial utiliza el PUERTO A completo (PA0 a PA7).
+Conexión directa cable a pin (las resistencias Pull-Up son internas del ATmega2560).
+
+PIN TECLADO | FUNCIÓN / SEÑAL  | CONEXIÓN ARDUINO MEGA | PUERTO ATmega2560 | CONFIGURACIÓN REGISTROS
+------------+------------------+-----------------------+-------------------+------------------------------
+Pin 1       | Fila 1 (R1)      | Pin Digital 22        | PA0               | Entrada c/ Pull-Up interna activa
+Pin 2       | Fila 2 (R2)      | Pin Digital 23        | PA1               | Entrada c/ Pull-Up interna activa
+Pin 3       | Fila 3 (R3)      | Pin Digital 24        | PA2               | Entrada c/ Pull-Up interna activa
+Pin 4       | Fila 4 (R4)      | Pin Digital 25        | PA3               | Entrada c/ Pull-Up interna activa
+Pin 5       | Columna 1 (C1)   | Pin Digital 26        | PA4               | Salida Digital (0V en barrido)
+Pin 6       | Columna 2 (C2)   | Pin Digital 27        | PA5               | Salida Digital (0V en barrido)
+Pin 7       | Columna 3 (C3)   | Pin Digital 28        | PA6               | Salida Digital (0V en barrido)
+Pin 8       | Columna 4 (C4)   | Pin Digital 29        | PA7               | Salida Digital (0V en barrido)
+
+MAPA DE TECLAS RESULTANTE:
+             Col 1 (Pin 26)  Col 2 (Pin 27)  Col 3 (Pin 28)  Col 4 (Pin 29)
+Fila 1 (22):      [1]             [2]             [3]             [A]
+Fila 2 (23):      [4]             [5]             [6]             [B]
+Fila 3 (24):      [7]             [8]             [9]             [C]
+Fila 4 (25):      [*]             [0]             [#]             [D]
+
+FUNCIONES DE LAS TECLAS EN EL SISTEMA:
+  [A] -> Pantalla de Niveles de Bombos y Estado del Proceso
+  [B] -> Pantalla de Dosificación de Caudal y Tiempo de Mezcla
+  [C] -> Menú de Configuración de Receta (Ingredientes, Tiempos, Reposición)
+  [D] -> Menú de Control de Marcha y Acciones (Iniciar, Pausar, Vaciar, Desechar)
+  [*] -> Borrar último dígito / Cancelar
+  [#] -> Guardar / Confirmar (Enter)
+
+
+--------------------------------------------------------------------------------
+4. DIAGRAMA ELÉCTRICO DE COMPONENTES EXTERNOS
+--------------------------------------------------------------------------------
+
+  +5V ---------+-------------------------+
+               |                         |
+              [ ] Resistencia           [ ] Resistencia 220 ohm
+              [ ] 10k                   [ ] (1/4 Watt)
+              [ ]                        |
+               |                         |
+               +---> Pin 3 LCD (V0)      +---> Pin 15 LCD (Ánodo Backlight A)
+               |
+              [ ] Resistencia
+              [ ] 2.7k
+              [ ]
+               |
+  GND ---------+
+
+  GND ---------------------------------------> Pin 16 LCD (Cátodo Backlight K)
+  GND ---------------------------------------> Pin 5  LCD (RW - Escritura)
+  GND ---------------------------------------> Pin 1  LCD (VSS - Masa)
+  +5V ---------------------------------------> Pin 2  LCD (VDD - Alimentación)
+
+  Arduino Mega Pines 30..35 -----------------> Pines 4, 6, 11..14 LCD (Directo)
+  Arduino Mega Pines 22..29 -----------------> Pines 1 a 8 Teclado 4x4 (Directo)
+================================================================================
