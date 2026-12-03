@@ -88,6 +88,20 @@ void ui_iniciar(void) {
  * Función principal a llamar en loop()
  */
 void ui_actualizar(void) {
+  // 0. Detectar conmutaciones de relés: el ruido eléctrico que generan puede
+  //    desincronizar el LCD (modo 4 bits), así que se lo reinicia poco después.
+  static uint8_t ultimoEstadoReles = 0;
+  static unsigned long tiempoCambioReles = 0;
+  static uint8_t resincronizarLCD = 0;
+  uint8_t estadoReles = (EBomba1 ? 0x01 : 0) | (EBomba2 ? 0x02 : 0) | (EBombaM ? 0x04 : 0) |
+                        (EMezclador ? 0x08 : 0) | (EBombaR ? 0x10 : 0) |
+                        (EValvula1 ? 0x20 : 0) | (EValvula2 ? 0x40 : 0);
+  if (estadoReles != ultimoEstadoReles) {
+    ultimoEstadoReles = estadoReles;
+    tiempoCambioReles = millis();
+    resincronizarLCD = 1;
+  }
+
   // 1. Lectura inmediata de teclas para respuesta ágil
   char tecla = teclado_leer_tecla();
   if (tecla != '\0') {
@@ -116,6 +130,13 @@ void ui_actualizar(void) {
     } else {
       return;
     }
+  }
+
+  // Reinicio del LCD 50 ms después de una conmutación de relés y redibujado inmediato
+  if (resincronizarLCD && (millis() - tiempoCambioReles) >= 50UL) {
+    resincronizarLCD = 0;
+    lcd_iniciar();
+    tiempoUltimoRefrescoLCD = 0;
   }
 
   // 3. Refresco periódico de pantalla para evitar parpadeos
@@ -365,22 +386,22 @@ static void ui_procesar_tecla(char tecla) {
   // Teclas directas de cambio de pantalla principal
   if (tecla == 'A') {
     pantallaActual = PANTALLA_NIVELES;
-    lcd_limpiar();
+    lcd_iniciar();  // Reinicio completo: recupera el LCD si perdió la sincronización
     return;
   }
   if (tecla == 'B') {
     pantallaActual = PANTALLA_CAUDAL_TIEMPO;
-    lcd_limpiar();
+    lcd_iniciar();  // Reinicio completo: recupera el LCD si perdió la sincronización
     return;
   }
   if (tecla == 'C') {
     pantallaActual = PANTALLA_CONFIGURACION;
-    lcd_limpiar();
+    lcd_iniciar();  // Reinicio completo: recupera el LCD si perdió la sincronización
     return;
   }
   if (tecla == 'D') {
     pantallaActual = PANTALLA_ACCIONES;
-    lcd_limpiar();
+    lcd_iniciar();  // Reinicio completo: recupera el LCD si perdió la sincronización
     return;
   }
 

@@ -1,0 +1,130 @@
+================================================================================
+PROBLEMA: LCD 20x4 CON CARACTERES EXTRAÑOS AL CONMUTAR LOS RELÉS
+SOLUCIÓN: RESINCRONIZACIÓN AUTOMÁTICA DEL LCD POR SOFTWARE
+MICROCONTROLADOR: ARDUINO MEGA 2560 (ATmega2560)
+================================================================================
+
+Aplica a: ArduinoRegistrosV7, ArduinoRegistrosV8 y a las versiones de
+arduino_code/ (SCADA_Final_Registros, SCADA_Final_Registros_SinHMI,
+SCADA_Final_Estandar). El cambio está en interfaz_usuario.h.
+
+
+--------------------------------------------------------------------------------
+1. SÍNTOMA
+--------------------------------------------------------------------------------
+
+- Al cargar una reposición del Bombo 1 desde la HMI (teclado + LCD) aparece
+  "VALOR GUARDADO!", después la pantalla queda en blanco y cualquier tecla
+  muestra símbolos y caracteres deformes. La HMI deja de poder usarse.
+- Al cargar una reposición del Bombo 2 la pantalla sigue bien, pero en cuanto
+  llega una orden remota desde la Raspberry Pi todo se transforma en
+  caracteres ilegibles.
+- El resto del sistema (control, telemetría, comunicación serie) sigue
+  funcionando: el problema es solamente la pantalla.
+
+
+--------------------------------------------------------------------------------
+2. CAUSA
+--------------------------------------------------------------------------------
+
+En los dos casos el LCD se rompe justo cuando conmuta un relé:
+- La reposición del Bombo 1 enciende la bomba de reposición (pin 9) y la
+  electroválvula 1 (pin 10).
+- Las órdenes remotas (pausar, parar reposición, iniciar, etc.) encienden o
+  apagan bombas, válvulas y el mezclador.
+
+Al conmutar, las bobinas de los relés y los motores de las bombas generan
+picos de ruido y caídas en la alimentación de 5 V. Ese ruido llega a la
+línea E (Enable) del LCD.
+
+El LCD trabaja en modo de 4 bits: cada carácter o comando se envía en dos
+mitades (nibble alto y nibble bajo), y el LCD lee cada mitad en un flanco de E.
+Si el ruido produce un pulso falso en E, el LCD lee una mitad de más y queda
+"corrido": desde ese momento toma cada nibble alto como bajo y viceversa.
+Todo lo que recibe después se interpreta mal y aparecen caracteres raros.
+Esta desincronización no se corrige sola: antes solo se recuperaba
+reiniciando el Arduino.
+
+No era un error de la lógica del programa: el LCD (Puerto C, pines 30..35) no
+comparte puerto con los relés y ninguna interrupción escribe en el Puerto C.
+
+
+--------------------------------------------------------------------------------
+3. SOLUCIÓN APLICADA (SOFTWARE)
+--------------------------------------------------------------------------------
+
+No se agregó ninguna demora antes de activar las salidas: los relés conmutan
+en el mismo momento que antes. Lo que se hace es REINICIAR EL LCD DESPUÉS de
+cada conmutación, para que vuelva a quedar alineado.
+
+a) Detección de cambios en los relés
+   Al comienzo de ui_actualizar() se arma un byte con el estado de todos los
+   actuadores (bombas 1 y 2, bomba de mezcla, mezclador, bomba de reposición
+   y las dos electroválvulas). Si ese byte cambia, se guarda el momento del
+   cambio y se marca que hay que resincronizar el LCD.
+
+     uint8_t estadoReles = (EBomba1 ? 0x01 : 0) | (EBomba2 ? 0x02 : 0) |
+                           (EBombaM ? 0x04 : 0) | (EMezclador ? 0x08 : 0) |
+                           (EBombaR ? 0x10 : 0) | (EValvula1 ? 0x20 : 0) |
+                           (EValvula2 ? 0x40 : 0);
+     if (estadoReles != ultimoEstadoReles) {
+       ultimoEstadoReles = estadoReles;
+       tiempoCambioReles = millis();
+       resincronizarLCD = 1;
+     }
+
+b) Reinicio del LCD 50 ms después del cambio
+   Se espera 50 ms (con millis(), sin delay()) para que pase el ruido de la
+   conmutación. Luego se ejecuta lcd_iniciar(), que repite la secuencia de
+   inicialización del HD44780 y lo vuelve a poner en modo de 4 bits, y se
+   fuerza el redibujado de la pantalla actual. Si en ese momento se está
+   mostrando un mensaje temporal ("VALOR GUARDADO!", "ORDEN REMOTA", etc.),
+   se espera a que termine.
+
+     if (resincronizarLCD && (millis() - tiempoCambioReles) >= 50UL) {
+       resincronizarLCD = 0;
+       lcd_iniciar();
+       tiempoUltimoRefrescoLCD = 0;   // redibuja la pantalla enseguida
+     }
+
+c) Recuperación manual con las teclas A, B, C y D
+   Al cambiar de pantalla con A, B, C o D ahora se reinicia el LCD completo
+   (lcd_iniciar()) en lugar de solo borrarlo (lcd_limpiar()). Si alguna vez la
+   pantalla se rompe sin que haya cambiado un relé, basta con pulsar una de
+   esas teclas para recuperarla.
+
+En la versión SCADA_Final_Estandar el cambio es el mismo, pero el reinicio se
+hace con lcd.begin(20, 4) de la librería LiquidCrystal.
+
+
+--------------------------------------------------------------------------------
+4. EFECTOS SECUNDARIOS
+--------------------------------------------------------------------------------
+
+- Cada reinicio tarda unos 60 ms y produce un parpadeo breve de la pantalla.
+  Durante la mezcla el motor se enciende y apaga cada 3 y 5 segundos, así que
+  en esa etapa se ve un parpadeo en cada cambio.
+- Durante esos 60 ms el loop() queda en espera. Los caudalímetros (INT4/INT5)
+  y la recepción serie (interrupción de USART0 con buffer circular) no se ven
+  afectados porque funcionan por interrupción.
+- Memoria: la versión con HMI usa unos 250 bytes más de Flash. Las versiones
+  sin HMI no cambian, porque este código no se compila en ellas.
+
+
+--------------------------------------------------------------------------------
+5. RECOMENDACIONES DE HARDWARE
+--------------------------------------------------------------------------------
+
+La solución por software recupera la pantalla, pero el ruido sigue presente.
+Para reducirlo de raíz (y que la pantalla parpadee menos) se recomienda:
+
+- Alimentar la placa de relés y las bombas con una fuente separada de la del
+  Arduino y el LCD, uniendo las masas en un solo punto. Si la placa de relés
+  tiene el jumper JD-VCC, quitarlo y alimentar JD-VCC por separado.
+- Colocar un capacitor cerámico de 100 nF y uno electrolítico de 100 uF entre
+  VDD (pin 2) y VSS (pin 1) del LCD, lo más cerca posible del display.
+- Colocar un diodo de rueda libre o un snubber RC en los motores de las
+  bombas, si no lo tienen.
+- Mantener cortos los cables del LCD y separados de los cables de potencia
+  de bombas, electroválvulas y mezclador.
+================================================================================
