@@ -171,11 +171,19 @@ static void ui_mostrar_niveles(void) {
   // Fila 3: Estado general del proceso
   lcd_set_cursor(3, 0);
   lcd_escribir_texto("Est: ");
-  if (EProceso == 0) lcd_escribir_texto("INACTIVO     ");
-  else if (EProceso == 1) lcd_escribir_texto("EN MARCHA    ");
-  else if (EProceso == 2) lcd_escribir_texto("FINALIZADO   ");
-  else if (EProceso == 3) lcd_escribir_texto("PAUSADO      ");
-  else lcd_escribir_texto("DESCONOCIDO  ");
+  // La reposición no modifica EProceso (es un campo de la telemetría),
+  // por eso se indica aparte cuando la bomba de reposición está encendida.
+  if (EBombaR == 1) {
+    if (EProceso == 1) lcd_escribir_texto("MARCHA+REPO ");
+    else lcd_escribir_texto("REPONIENDO ");
+    lcd_escribir_texto("B");
+    lcd_escribir_texto((EValvula2 == 1) ? "2 " : "1 ");
+  }
+  else if (EProceso == 0) lcd_escribir_texto("INACTIVO       ");
+  else if (EProceso == 1) lcd_escribir_texto("EN MARCHA      ");
+  else if (EProceso == 2) lcd_escribir_texto("FINALIZADO     ");
+  else if (EProceso == 3) lcd_escribir_texto("PAUSADO        ");
+  else lcd_escribir_texto("DESCONOCIDO    ");
 }
 
 /*
@@ -304,6 +312,7 @@ static void ui_avisar_accion_remota(char accion) {
   else if (accion == 'V') texto = "VACIANDO MEZCLA";
   else if (accion == 'X') texto = "DESECHANDO LOTE";
   else if (accion == 'F') texto = "PARADA REPOSICION";
+  else if (accion == 'R') texto = "INICIO REPOSICION";
   else return;
   ui_mostrar_mensaje_temporal(texto, "ORDEN REMOTA", 800UL, volverA);
 }
