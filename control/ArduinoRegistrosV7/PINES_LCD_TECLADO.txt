@@ -15,7 +15,8 @@ A) TECLADO MATRICIAL 4x4:
    - En el código (`hal_teclado.h`) se activan estas resistencias mediante los
      registros del microcontrolador (`PORTA |= 0x0F` en los pines de entrada).
    - Conexión: Directa con cables desde las 8 patas del teclado a los pines 
-     22 a 29 del Arduino Mega.
+     22 a 29 del Arduino Mega, en orden INVERTIDO (pata 1 -> pin 29 ... 
+     pata 8 -> pin 22). Ver sección 3.
 
 B) PANTALLA LCD 20x4:
    >>> REQUIERE 2 ELEMENTOS PASIVOS SENCILLOS: <<<
@@ -69,23 +70,36 @@ Pin 16  | K (LED-)   | Cátodo luz de fondo           | GND (Directo)           
 El teclado matricial utiliza el PUERTO A completo (PA0 a PA7).
 Conexión directa cable a pin (las resistencias Pull-Up son internas del ATmega2560).
 
+IMPORTANTE: el conector del teclado está conectado en orden INVERTIDO
+(pata 1 del teclado -> pin 29 ... pata 8 -> pin 22). Por eso las filas físicas
+del teclado quedan sobre las líneas de barrido (PA4..PA7) y las columnas físicas
+sobre las entradas con pull-up (PA0..PA3). El mapa de `hal_teclado.h` ya está
+ajustado a este cableado.
+
 PIN TECLADO | FUNCIÓN / SEÑAL  | CONEXIÓN ARDUINO MEGA | PUERTO ATmega2560 | CONFIGURACIÓN REGISTROS
 ------------+------------------+-----------------------+-------------------+------------------------------
-Pin 1       | Fila 1 (R1)      | Pin Digital 22        | PA0               | Entrada c/ Pull-Up interna activa
-Pin 2       | Fila 2 (R2)      | Pin Digital 23        | PA1               | Entrada c/ Pull-Up interna activa
-Pin 3       | Fila 3 (R3)      | Pin Digital 24        | PA2               | Entrada c/ Pull-Up interna activa
-Pin 4       | Fila 4 (R4)      | Pin Digital 25        | PA3               | Entrada c/ Pull-Up interna activa
-Pin 5       | Columna 1 (C1)   | Pin Digital 26        | PA4               | Salida Digital (0V en barrido)
-Pin 6       | Columna 2 (C2)   | Pin Digital 27        | PA5               | Salida Digital (0V en barrido)
-Pin 7       | Columna 3 (C3)   | Pin Digital 28        | PA6               | Salida Digital (0V en barrido)
-Pin 8       | Columna 4 (C4)   | Pin Digital 29        | PA7               | Salida Digital (0V en barrido)
+Pin 1       | Fila 1 (R1)      | Pin Digital 29        | PA7               | Salida Digital (0V en barrido)
+Pin 2       | Fila 2 (R2)      | Pin Digital 28        | PA6               | Salida Digital (0V en barrido)
+Pin 3       | Fila 3 (R3)      | Pin Digital 27        | PA5               | Salida Digital (0V en barrido)
+Pin 4       | Fila 4 (R4)      | Pin Digital 26        | PA4               | Salida Digital (0V en barrido)
+Pin 5       | Columna 1 (C1)   | Pin Digital 25        | PA3               | Entrada c/ Pull-Up interna activa
+Pin 6       | Columna 2 (C2)   | Pin Digital 24        | PA2               | Entrada c/ Pull-Up interna activa
+Pin 7       | Columna 3 (C3)   | Pin Digital 23        | PA1               | Entrada c/ Pull-Up interna activa
+Pin 8       | Columna 4 (C4)   | Pin Digital 22        | PA0               | Entrada c/ Pull-Up interna activa
 
-MAPA DE TECLAS RESULTANTE:
-             Col 1 (Pin 26)  Col 2 (Pin 27)  Col 3 (Pin 28)  Col 4 (Pin 29)
-Fila 1 (22):      [1]             [2]             [3]             [A]
-Fila 2 (23):      [4]             [5]             [6]             [B]
-Fila 3 (24):      [7]             [8]             [9]             [C]
-Fila 4 (25):      [*]             [0]             [#]             [D]
+MAPA DE TECLAS RESULTANTE (vista física del teclado, sin cambios):
+                  Col 1 (Pin 25)  Col 2 (Pin 24)  Col 3 (Pin 23)  Col 4 (Pin 22)
+Fila 1 (Pin 29):      [1]             [2]             [3]             [A]
+Fila 2 (Pin 28):      [4]             [5]             [6]             [B]
+Fila 3 (Pin 27):      [7]             [8]             [9]             [C]
+Fila 4 (Pin 26):      [*]             [0]             [#]             [D]
+
+MAPA EN EL CÓDIGO (mapa_teclado[fila PA0..PA3][columna PA4..PA7] en hal_teclado.h):
+                  PA4 (Pin 26)    PA5 (Pin 27)    PA6 (Pin 28)    PA7 (Pin 29)
+PA0 (Pin 22):         [D]             [C]             [B]             [A]
+PA1 (Pin 23):         [#]             [9]             [6]             [3]
+PA2 (Pin 24):         [0]             [8]             [5]             [2]
+PA3 (Pin 25):         [*]             [7]             [4]             [1]
 
 FUNCIONES DE LAS TECLAS EN EL SISTEMA:
   [A] -> Pantalla de Niveles de Bombos y Estado del Proceso
@@ -120,5 +134,5 @@ FUNCIONES DE LAS TECLAS EN EL SISTEMA:
   +5V ---------------------------------------> Pin 2  LCD (VDD - Alimentación)
 
   Arduino Mega Pines 30..35 -----------------> Pines 4, 6, 11..14 LCD (Directo)
-  Arduino Mega Pines 22..29 -----------------> Pines 1 a 8 Teclado 4x4 (Directo)
+  Arduino Mega Pines 22..29 -----------------> Pines 8 a 1 Teclado 4x4 (Directo, orden invertido)
 ================================================================================

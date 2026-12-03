@@ -30,11 +30,14 @@ char teclado_leer_tecla(void);
 char teclado_obtener_tecla_cruda(void);
 
 // Matriz de caracteres 4x4
+// Mapa ajustado al cableado real del teclado: el conector quedó invertido,
+// por eso filas y columnas aparecen traspuestas y en orden inverso.
+// Índices: mapa_teclado[fila PA0..PA3][columna PA4..PA7]
 static const char mapa_teclado[4][4] = {
-  {'1', '2', '3', 'A'},
-  {'4', '5', '6', 'B'},
-  {'7', '8', '9', 'C'},
-  {'*', '0', '#', 'D'}
+  {'D', 'C', 'B', 'A'},
+  {'#', '9', '6', '3'},
+  {'0', '8', '5', '2'},
+  {'*', '7', '4', '1'}
 };
 
 /*
