@@ -117,6 +117,7 @@ void procesarComando(const char* cmd) {
     g = 2;
     if (cmd[1] != '\0') {
       cmd_reposicion(atoi(&cmd[1]));
+      accionRemotaPendiente = 'R';
     }
   } else if (valor == 'G') {
     g = 3;
