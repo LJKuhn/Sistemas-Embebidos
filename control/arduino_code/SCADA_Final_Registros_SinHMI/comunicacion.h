@@ -112,12 +112,10 @@ void procesarComando(const char* cmd) {
   if (valor == 'F') {
     g = 1;
     cmd_parada_reposicion();
-    accionRemotaPendiente = 'F';
   } else if (valor == 'R') {
     g = 2;
     if (cmd[1] != '\0') {
       cmd_reposicion(atoi(&cmd[1]));
-      accionRemotaPendiente = 'R';
     }
   } else if (valor == 'G') {
     g = 3;
@@ -164,15 +162,12 @@ void procesarComando(const char* cmd) {
   } else if (valor == 'V') {
     g = 7;
     cmd_vaciar();
-    accionRemotaPendiente = 'V';
   } else if (valor == 'D') {
     g = 8;
     cmd_pausar();
-    accionRemotaPendiente = 'D';
   } else if (valor == 'A') {
     g = 10;
     cmd_iniciar();
-    accionRemotaPendiente = 'A';
   } else if (valor == 'T') {
     flagTransmicion = 1;
   } else if (valor == 'H') {
@@ -187,7 +182,6 @@ void procesarComando(const char* cmd) {
     }
   } else if (valor == 'X') {
     cmd_desechar();
-    accionRemotaPendiente = 'X';
   }
 }
 

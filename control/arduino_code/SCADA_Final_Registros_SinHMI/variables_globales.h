@@ -7,7 +7,7 @@
  * ============================================================
  * Declaraciones extern de las variables globales de proceso,
  * temporización, niveles, caudales y estados de actuadores.
- * (Las instancias reales residen en SCADA_Final_Registros_SinHMI.ino).
+ * (Las instancias reales residen en el archivo .ino principal).
  * ============================================================
  */
 
@@ -40,7 +40,6 @@ extern int valorMaxReposicion;
 extern byte activarMezcla;
 extern byte mezclaPausada;
 extern byte vaciar;
-extern char accionRemotaPendiente;
 
 // ============================================================
 // ESTADOS DE MOTORES/ACTUADORES

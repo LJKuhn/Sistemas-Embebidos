@@ -36,15 +36,6 @@
 
 
 // ============================================================
-// INTERRUPTOR DE COMPILACIÓN DE LA HMI
-// ============================================================
-
-// Interruptor de compilación de la HMI (LCD 20x4 + teclado 4x4)
-// 1 = firmware completo con control local; 0 = solo control remoto (comparación de memoria con el original)
-#define HMI_HABILITADA 0
-
-
-// ============================================================
 // CONSTANTES DE FILTRADO ESTADÍSTICO
 // ============================================================
 
