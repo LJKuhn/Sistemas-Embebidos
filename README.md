@@ -65,7 +65,7 @@ La sección IC2 comprende la instrumentación de piso de planta, el firmware opt
 │                                                                                         │
 │  ┌─────────────────────────┐   Serial USB (115200 bps)   ┌───────────────────────────┐  │
 │  │   Arduino Mega 2560     │◄───────────────────────────►│   Raspberry Pi 4 Gateway  │  │
-│  │  - Lazo Control Físico  │  Trama JSON Estructurada    │  - Daemon Python Async    │  │
+│  │  - Lazo Control Físico  │  Trama CSV de 19 campos     │  - Daemon Python Async    │  │
 │  │  - Interrupciones Hall  │                             │  - Buffer SQLite Local    │  │
 │  │  - Filtro Acústico HC   │                             │  - Edge Status Mapping    │  │
 │  └────────────▲────────────┘                             └─────────────▲─────────────┘  │
@@ -85,13 +85,12 @@ El firmware de control corre sobre la microarquitectura de 8 bits **Arduino Mega
 
 #### Aspectos Técnicos de Firmware:
 1. **Gestión de Memoria RAM Dinámica sin Fragmentación**:
-   - Se erradicó el uso de la clase dinamica `String` dentro del ciclo `loop()` para evitar el agotamiento y la fragmentación del Heap.
-   - Toda la serialización JSON se ejecuta mediante buffers estáticos de caracteres `char buffer[128]` combinados con `snprintf()`, garantizando estabilidad continua a largo plazo.
+   - La telemetría se envía cada 1 s como una trama CSV de 19 campos. El código original (Sistema_SCADA_Serial) usa la clase String para armar los comandos recibidos; la versión final por registros (SCADA_Final_Registros) la elimina y usa un buffer char de tamaño fijo, sin memoria dinámica.
 2. **Filtrado Estadístico Dual para Sensores Ultrasónicos HC-SR04**:
-   - Las lecturas de nivel en los depósitos de materia prima (Bombo 1, Bombo 2 y Tanque Mezcla) implementan un algoritmo dual: media móvil de 5 muestras combinada con un filtro exponencial de suavizado $\alpha = 0.25$ para eliminar ecos espurios provocados por la turbulencia del fluido.
+   - Las lecturas de nivel en los depósitos de materia prima (Bombo 1, Bombo 2 y Tanque Mezcla) implementan un algoritmo dual: media móvil de 10 muestras combinada con un suavizado exponencial $\alpha = 0.8$; calibración 28 cm (vacío) y 4 cm (lleno).
 3. **Medición de Caudal por Interrupciones de Hardware**:
-   - Los caudalímetros de efecto Hall YF-S201 están conectados directamente a los pines de interrupción externa hardware `INT4` (Pin 2) e `INT5` (Pin 3).
-   - Se cuantifican los pulsos mediante rutinas de servicio de interrupción (ISR) atómicas, calculando el caudal instantáneo ($L/min$) mediante el factor $K = 7.5$.
+   - Los caudalímetros de efecto Hall YF-S401 están conectados directamente a los pines de interrupción externa hardware `INT4` (Pin 2) e `INT5` (Pin 3).
+   - Cada pulso suma volumen en ml según una calibración empírica: 1700 pulsos/L (caudalímetro 1) y 11 760 pulsos/L (caudalímetro 2); el valor nominal del YF-S401 es 5880 pulsos/L.
 4. **Control de Actuadores por Módulos de Relés**:
    - El encendido y apagado de las bombas (3 de 5 V DC y 1 de 220 V AC), la electroválvula doble de 220 V AC y el motor mezclador de 5 V DC se realiza a través de dos módulos de 4 relés (7 canales en uso), con lógica activa en bajo.
 
@@ -103,24 +102,28 @@ El firmware fue readaptado a programación por registros del ATmega2560 y se le 
 
 ### 1.2 Mapeo Físico de Pines y Diagrama de Cableado
 
-A continuación se documenta el patillaje y la asignación exacta de GPIOs en el microcontrolador Arduino Mega 2560 para la reproducción del montaje físico:
+A continuación se documenta el patillaje y la asignación exacta de GPIOs en el microcontrolador Arduino Mega 2560 para la reproducción del montaje físico (según el firmware final `SCADA_Final_Registros`):
 
 | Componente Industrial | Tipo de Señal | Pin Arduino Mega 2560 | Función Operativa / Descripción |
 | :--- | :--- | :--- | :--- |
-| **HC-SR04 Bombo 1 (Trig)** | Salida Digital | `Pin 16` | Disparo ultrasónico Bombo 1 |
-| **HC-SR04 Bombo 1 (Echo)** | Entrada Digital | `Pin 17` | Eco de distancia Bombo 1 |
-| **HC-SR04 Bombo 2 (Trig)** | Salida Digital | `Pin 18` | Disparo ultrasónico Bombo 2 |
-| **HC-SR04 Bombo 2 (Echo)** | Entrada Digital | `Pin 19` | Eco de distancia Bombo 2 |
-| **HC-SR04 Mezcla (Trig)** | Salida Digital | `Pin 20` | Disparo ultrasónico Tanque Mezcla |
-| **HC-SR04 Mezcla (Echo)** | Entrada Digital | `Pin 21` | Eco de distancia Tanque Mezcla |
-| **Caudalímetro 1 (YF-S201)** | Interrupción HW | `Pin 2 (INT4)` | Conteo de pulsos de transferencia Bombo 1 |
-| **Caudalímetro 2 (YF-S201)** | Interrupción HW | `Pin 3 (INT5)` | Conteo de pulsos de transferencia Bombo 2 |
-| **Bomba P1 (Bombo 1)** | Salida Relé (DO) | `Pin 4` | Accionamiento bomba de reactivo 1 |
-| **Bomba P2 (Bombo 2)** | Salida Relé (DO) | `Pin 5` | Accionamiento bomba de reactivo 2 |
-| **Bomba Mezcla** | Salida Relé (DO) | `Pin 6` | Vaciamiento / Vaciado de tanque mezcla |
-| **Mezclador Agitador** | Salida Relé (DO) | `Pin 7` | Motor DC de agitación y homogenización |
-| **Electroválvula 1** | Salida Relé (DO) | `Pin 8` | Válvula solenoide de reposición A |
-| **Electroválvula 2** | Salida Relé (DO) | `Pin 9` | Válvula solenoide de reposición B |
+| **HC-SR04 Bombo 2 (Trig)** | Salida Digital | `Pin 16` | Disparo ultrasónico Bombo 2 |
+| **HC-SR04 Bombo 2 (Echo)** | Entrada Digital | `Pin 17` | Eco de distancia Bombo 2 |
+| **HC-SR04 Mezcla (Trig)** | Salida Digital | `Pin 18` | Disparo ultrasónico Tanque Mezcla |
+| **HC-SR04 Mezcla (Echo)** | Entrada Digital | `Pin 19` | Eco de distancia Tanque Mezcla |
+| **HC-SR04 Bombo 1 (Trig)** | Salida Digital | `Pin 20` | Disparo ultrasónico Bombo 1 |
+| **HC-SR04 Bombo 1 (Echo)** | Entrada Digital | `Pin 21` | Eco de distancia Bombo 1 |
+| **Caudalímetro 1 (YF-S401)** | Interrupción HW | `Pin 2 (INT4)` | Conteo de pulsos de transferencia Bombo 1 |
+| **Caudalímetro 2 (YF-S401)** | Interrupción HW | `Pin 3 (INT5)` | Conteo de pulsos de transferencia Bombo 2 |
+| **Bomba Mezcla** | Salida Relé (DO) | `Pin 4` | Vaciado del tanque de mezcla |
+| **Bomba P1 (Bombo 1)** | Salida Relé (DO) | `Pin 5` | Accionamiento bomba de reactivo 1 |
+| **Bomba P2 (Bombo 2)** | Salida Relé (DO) | `Pin 6` | Accionamiento bomba de reactivo 2 |
+| **Mezclador Agitador** | Salida Relé (DO) | `Pin 7` | Motor de agitación y homogeneización |
+| **Electroválvula Bombo 2** | Salida Relé (DO) | `Pin 8` | Válvula de reposición del Bombo 2 |
+| **Bomba de Reposición** | Salida Relé (DO) | `Pin 9` | Bomba de reposición (camión) |
+| **Electroválvula Bombo 1** | Salida Relé (DO) | `Pin 10` | Válvula de reposición del Bombo 1 |
+| **LED de Estado** | Salida Digital | `Pin 13` | Indicador (se inicia apagado) |
+| **Teclado 4x4** | Puerto A | `Pines 22 a 29` | HMI local: filas y columnas del teclado |
+| **LCD 20x4 (RS, E, D4–D7)** | Puerto C | `Pines 30 a 35` | HMI local: display en modo 4 bits |
 | **Enlace Serie USB** | UART0 (Serial) | `Pines 0 (RX0) / 1 (TX0)` | Enlace bidireccional a 115200 baudios |
 
 <br>
@@ -128,7 +131,7 @@ A continuación se documenta el patillaje y la asignación exacta de GPIOs en el
 <p align="center">
   <img src="docs/HD/diagrama_electrico_electronico.png" alt="Esquema Eléctrico y Electrónico de Conexiones" width="95%" />
   <br>
-  <b>Esquema 1: Diagrama Eléctrico y Electrónico de Cableado e Interconexión de Componentes (Arduino Mega 2560, Sensores Ultrasónicos HC-SR04, Caudalímetros YF-S201, LED de Estado y Borneras de Actuadores)</b>
+  <b>Esquema 1: Diagrama Eléctrico y Electrónico de Cableado e Interconexión de Componentes (Arduino Mega 2560, Sensores Ultrasónicos HC-SR04, Caudalímetros YF-S401, LED de Estado y Borneras de Actuadores)</b>
 </p>
 
 ---
@@ -241,7 +244,7 @@ python control/simulador/gui_simulador.py
 <p align="center">
   <img src="docs/HD/figura%204.png" alt="Caudalímetros e Interrupciones HW" width="90%" />
   <br>
-  <b>Figura 5: Caudalímetros de efecto Hall YF-S201 conectados a las entradas de interrupción hardware INT4 e INT5 del Arduino Mega</b>
+  <b>Figura 5: Caudalímetros de efecto Hall YF-S401 conectados a las entradas de interrupción hardware INT4 e INT5 del Arduino Mega</b>
 </p>
 
 ---
@@ -253,7 +256,7 @@ Para consultar en detalle las especificaciones técnicas completas y los informe
 * 🛠️ [**`INSTALACION.md`**](https://github.com/LJKuhn/Programacion/blob/main/INSTALACION.md): Manual paso a paso de instalación y puesta en marcha con Docker Compose.
 * ⚡ [**`quickstart.md`**](https://github.com/LJKuhn/Programacion/blob/main/quickstart.md): Guía de arranque rápido en 1 comando.
 * 🔌 [**`MQTT_TOPICS_REFERENCE.md`**](https://github.com/LJKuhn/Programacion/blob/main/MQTT_TOPICS_REFERENCE.md): Contrato exhaustivo de tópicos MQTT en 4 niveles y cargas útiles JSON.
-* 🔌 **`DIAGRAMA_PINES_Y_CABLEADO.md`** (documento del proyecto IC2-IC3, no incluido en este repositorio): Esquemático de pines de Arduino Mega 2560 (pines 2 al 21), sensores ultrasónicos HC-SR04, caudalímetros YF-S201 y módulos de relés.
+* 🔌 **`DIAGRAMA_PINES_Y_CABLEADO.md`** (documento del proyecto IC2-IC3, no incluido en este repositorio): Esquemático de pines de Arduino Mega 2560 (pines 2 al 21), sensores ultrasónicos HC-SR04, caudalímetros YF-S401 y módulos de relés.
 * 📊 **`DIAGRAMAS_Y_ENDPOINTS_IC3.md`** (documento del proyecto IC2-IC3, no incluido en este repositorio): Diagramas de secuencia compactos de 8 componentes para ingesta de telemetría y ejecución de comandos, junto a la matriz completa de endpoints DRF.
 * 🔒 **`SECCIONES_11_Y_12_INFORME.md`** (documento del proyecto IC2-IC3, no incluido en este repositorio): Configuración de QoS 1, Retain, Last Will, autenticación `passwd`, control de acceso ACL, tolerancia a 5 contingencias de falla y protección de tarjeta flash microSD.
 * 🌿 **`GIT_REPO_SETUP_GUIDE.md`** (documento del proyecto IC2-IC3, no incluido en este repositorio): Guía de configuración Git, convención de ramas y Pull Requests para el repositorio oficial `202609-IC2-kuhn-palomeque`.
