@@ -48,7 +48,7 @@ float PORCENTAJE_CORTE_VACIADO = 5.0;
 // Temporizadores de ciclo
 unsigned long tiempoMonitoreo = 0;
 unsigned long tiempoLecturaNivel = 0;
-const unsigned long INTERVALO_LECTURA_NIVEL = 100;
+const unsigned long INTERVALO_ENTRE_SENSORES = 65;  // ms; 3 sensores ~195 ms, igual que antes
 unsigned long TInicioMezclado = 0;
 unsigned long tiempoMezcladoAcumulado = 0;
 unsigned long previousMillis = 0;
@@ -237,11 +237,13 @@ void loop() {
     tiempoMonitoreo = millis();
   }
 
-  // Lectura de niveles y filtrado continuo
-  if ((tiempoLecturaNivel + INTERVALO_LECTURA_NIVEL) <= millis()) {
-    nivel();
-    filtrado();
+  // Lectura de niveles: un sensor por vuelta, sin bloqueo.
+  // Al completar los tres sensores se aplica el filtrado.
+  if ((millis() - tiempoLecturaNivel) >= INTERVALO_ENTRE_SENSORES) {
     tiempoLecturaNivel = millis();
+    if (nivel()) {
+      filtrado();
+    }
   }
 
   // Transmisión periódica a Raspberry Pi cada 1 segundo

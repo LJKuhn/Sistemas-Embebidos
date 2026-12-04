@@ -18,7 +18,7 @@
 // ============================================================
 extern unsigned long tiempoMonitoreo;
 extern unsigned long tiempoLecturaNivel;
-extern const unsigned long INTERVALO_LECTURA_NIVEL;
+extern const unsigned long INTERVALO_ENTRE_SENSORES;
 extern unsigned long TInicioMezclado;
 extern unsigned long tiempoMezcladoAcumulado;
 extern unsigned long previousMillis;
