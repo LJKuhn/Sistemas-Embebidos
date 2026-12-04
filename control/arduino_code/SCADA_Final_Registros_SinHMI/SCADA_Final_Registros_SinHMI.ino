@@ -5,12 +5,16 @@
  * Firmware para Arduino Mega 2560 (Microcontrolador ATmega2560)
  * ============================================================
  *
+ * Migración a registros del ATmega2560 de Sistema_SCADA_Serial.ino: mismo control
+ * remoto (trama CSV y comandos del Gateway), sin librerías de Arduino ni interfaz
+ * local. Incluye las mismas correcciones que la versión final (SCADA_Final_Registros);
+ * se usa para comparar memoria con el código original.
+ *
  * Módulos implementados:
  *   - Control a bajo nivel mediante registros (GPIO, USART0, Timer5, INT4/5)
- *   - Interfaz HMI local autónoma con LCD 20x4 (Puerto C) y Teclado 4x4 (Puerto A)
  *   - Comunicación serie bidireccional con Raspberry Pi (Gateway IoT / SCADA Web)
  *   - Lazo cerrado de control para bombas, electroválvulas y mezclador
- *   - Lectura y filtrado digital de nivel (HC-SR04) y caudales (YF-S201)
+ *   - Lectura y filtrado digital de nivel (HC-SR04) y caudales (YF-S401)
  *
  * Mapeo de pines Arduino Mega 2560:
  *   - Pines 0, 1   : Serial Raspberry Pi (PE0, PE1)
@@ -18,8 +22,6 @@
  *   - Pines 4..10  : Bombas, electroválvulas y motor mezclador
  *   - Pin 13       : Indicador LED de estado
  *   - Pines 16..21 : Triggers y Echos de sensores ultrasónicos
- *   - Pines 22..29 : Teclado matricial 4x4 (Puerto A completo: PA0..PA7)
- *   - Pines 30..35 : Pantalla LCD 20x4 (Puerto C: PC7..PC2)
  * ============================================================
  */
 
@@ -32,9 +34,6 @@
 #include "control_proceso.h"
 #include "comunicacion.h"
 #include "sensores_nivel.h"
-#include "hal_lcd.h"
-#include "hal_teclado.h"
-#include "interfaz_usuario.h"
 
 // ============================================================
 // DEFINICIÓN DE VARIABLES GLOBALES
@@ -68,7 +67,6 @@ int valorMaxReposicion = 0;
 byte activarMezcla = 0;
 byte mezclaPausada = 0;
 byte vaciar = 0;
-char accionRemotaPendiente = 0;  // Última acción recibida por serial para avisar en el LCD (0 = ninguna)
 
 // Estados de actuadores
 byte flagParadaR = 0;
@@ -217,11 +215,6 @@ void setup() {
   // 5. Configurar temporizador de muestreo de comandos (Timer5)
   configurar_timer5();
   
-  // 6. Inicializar interfaz de usuario local (LCD 20x4 + Teclado 4x4)
-  #if HMI_HABILITADA
-    ui_iniciar();
-  #endif
-  
   uart0_enviar_println("SISTEMA_LISTO");
 }
 
@@ -255,9 +248,4 @@ void loop() {
   // Control de procesos y actualización de caudal
   activacion();
   caudal();
-
-  // Actualización de la interfaz de usuario local (LCD + Teclado)
-  #if HMI_HABILITADA
-    ui_actualizar();
-  #endif
 }
