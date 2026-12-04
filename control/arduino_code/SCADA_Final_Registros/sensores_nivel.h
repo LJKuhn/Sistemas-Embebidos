@@ -22,51 +22,54 @@
 #include "hal_pines.h"
 #include "comunicacion.h"
 
-void nivel(void);
+uint8_t nivel(void);
 void filtrado(void);
 void calibracionNivelDirecto(void);
 
-void nivel() {
-  while (i < 3) {
-    // Asegurar LOW antes del pulso
-    trigger_LOW(trig);
-    delayMicroseconds(2);
+// Lectura de un sensor por vuelta, sin bloqueo: cada llamada dispara y lee
+// UN solo sensor (i = 0, 1, 2). La separación entre sensores para evitar
+// rebotes acústicos la da el loop() con INTERVALO_ENTRE_SENSORES (sin delay).
+// Devuelve 1 cuando se completó el barrido de los tres sensores, 0 si no.
+uint8_t nivel() {
+  // Asegurar LOW antes del pulso
+  trigger_LOW(trig);
+  delayMicroseconds(2);
 
-    // Pulso de disparo de 10 microsegundos
-    trigger_HIGH(trig);
-    delayMicroseconds(10);
-    trigger_LOW(trig);
-    
-    // Leer pulso con timeout de 5000 us (~86 cm máx)
-    volatile uint8_t* echoReg = obtener_echo_registro(eco);
-    uint8_t echoBit = obtener_echo_bit(eco);
-    duracion = (float)mi_pulseIn(echoReg, echoBit, 5000);
-    
-    // Conversión a centímetros
-    distancia = duracion / 58.2;
-    
-    // Si la lectura está fuera de rango, marcar como inválida
-    if (distancia < 1.0 || distancia > 40.0) {
-      distancia = 999.0;
-    }
-    
-    if (i == 0) distancia2 = distancia;
-    if (i == 1) distancia3 = distancia;
-    if (i == 2) distancia1 = distancia;
-    
-    trig += 2;
-    eco += 2;
-    i++;
+  // Pulso de disparo de 10 microsegundos
+  trigger_HIGH(trig);
+  delayMicroseconds(10);
+  trigger_LOW(trig);
 
-    // Pausa de 30 ms para evitar rebotes acústicos entre sensores
-    delay(30);
+  // Leer pulso con timeout de 5000 us (~86 cm máx)
+  volatile uint8_t* echoReg = obtener_echo_registro(eco);
+  uint8_t echoBit = obtener_echo_bit(eco);
+  duracion = (float)mi_pulseIn(echoReg, echoBit, 5000);
+
+  // Conversión a centímetros
+  distancia = duracion / 58.2;
+
+  // Si la lectura está fuera de rango, marcar como inválida
+  if (distancia < 1.0 || distancia > 40.0) {
+    distancia = 999.0;
   }
-  
-  // Reiniciar variables para siguiente barrido
-  distancia = 0;
-  i = 0;
-  trig = 16;
-  eco = 17;
+
+  if (i == 0) distancia2 = distancia;
+  if (i == 1) distancia3 = distancia;
+  if (i == 2) distancia1 = distancia;
+
+  trig += 2;
+  eco += 2;
+  i++;
+
+  if (i >= 3) {
+    // Barrido completo: reiniciar variables para el siguiente
+    distancia = 0;
+    i = 0;
+    trig = 16;
+    eco = 17;
+    return 1;
+  }
+  return 0;
 }
 
 void filtrado() {
