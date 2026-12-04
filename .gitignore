@@ -1,0 +1,4 @@
+# KiCad: copias de seguridad automáticas y preferencias locales del proyecto
+*-backups/
+*.kicad_prl
+fp-info-cache
