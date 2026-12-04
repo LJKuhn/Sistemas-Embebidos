@@ -6,7 +6,7 @@
 |---|---|
 | Sistema_SCADA_Serial/ | Código original (proyecto de Programación), con funciones y librerías de Arduino (requiere TimerFive). |
 | SCADA_Final_Registros/ | **Versión final** para Sistemas Embebidos: programada por registros del ATmega2560, con HMI local (LCD 20x4 + teclado 4x4). No requiere librerías externas. |
-| SCADA_Final_Registros_SinHMI/ | Misma versión final con HMI_HABILITADA = 0; se usa solo para comparar memoria con el original. |
+| SCADA_Final_Registros_SinHMI/ | Migración directa a registros de Sistema_SCADA_Serial: mismo control remoto, sin HMI ni librerías externas. Se usa para comparar memoria con el original. |
 
 - Las carpetas control/ArduinoRegistrosV1 a V7 son el historial de desarrollo y se conservan como respaldo.
 - Uso de memoria (Arduino IDE, placa Arduino Mega 2560): original 15 034 B Flash / 587 B SRAM; final sin HMI 11 388 B / 444 B; final con HMI 15 852 B / 1 296 B.
@@ -75,7 +75,6 @@ El sistema SCADA del proyecto IC1 se comunicaba por Bluetooth HC-05 a 9600 baudi
 - **Pantallas**: `A` niveles y estado, `B` dosificación y tiempo restante, `C` configuración de la receta, `D` acciones de marcha (iniciar, pausar, vaciar, desechar, parar reposición)
 - Muestra un aviso temporal cuando llega una orden remota y la línea de estado indica la reposición en curso
 - El LCD se reinicia automáticamente 50 ms después de cada conmutación de relés (ver `control/SOLUCION_LCD_RUIDO_RELES.txt`)
-- Se puede deshabilitar en compilación con `HMI_HABILITADA 0` en `config_registros.h`
 
 ## Arquitectura del Código
 
@@ -83,7 +82,7 @@ El sistema SCADA del proyecto IC1 se comunicaba por Bluetooth HC-05 a 9600 baudi
 SCADA_Final_Registros/
 │
 ├── SCADA_Final_Registros.ino   Variables globales, ISRs, setup() y loop()
-├── config_registros.h          Macros de bits, baudios, filtrado, HMI_HABILITADA
+├── config_registros.h          Macros de bits, baudios y filtrado
 ├── variables_globales.h        Declaraciones extern de las variables del proceso
 ├── hal_uart.h                  Driver USART0 (115200, U2X, RX por interrupción)
 ├── hal_timers.h                Timer5 en modo CTC (base de 250 ms)
@@ -102,7 +101,7 @@ setup()
 ├── INT4/INT5 en flanco ascendente
 ├── Inicialización de los filtros de nivel (28 cm)
 ├── Timer5 (250 ms)
-├── HMI (si HMI_HABILITADA)
+├── HMI: LCD y teclado (ui_iniciar)
 └── "SISTEMA_LISTO"
 
 loop()
@@ -111,7 +110,7 @@ loop()
 ├── enviarValores()  Cada 1 s (bandera del Timer5)
 ├── activacion()     Control de reposición, dosificación, mezcla y vaciado
 ├── caudal()         Copia atómica de los volúmenes
-└── ui_actualizar()  HMI (si HMI_HABILITADA)
+└── ui_actualizar()  HMI: teclado y refresco del LCD
 
 ISRs
 ├── USART0_RX_vect   Guarda cada byte en el buffer circular

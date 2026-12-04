@@ -10,7 +10,7 @@
  *   - Interfaz HMI local autónoma con LCD 20x4 (Puerto C) y Teclado 4x4 (Puerto A)
  *   - Comunicación serie bidireccional con Raspberry Pi (Gateway IoT / SCADA Web)
  *   - Lazo cerrado de control para bombas, electroválvulas y mezclador
- *   - Lectura y filtrado digital de nivel (HC-SR04) y caudales (YF-S201)
+ *   - Lectura y filtrado digital de nivel (HC-SR04) y caudales (YF-S401)
  *
  * Mapeo de pines Arduino Mega 2560:
  *   - Pines 0, 1   : Serial Raspberry Pi (PE0, PE1)
