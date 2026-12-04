@@ -1,5 +1,17 @@
 # Sistema SCADA - Código Arduino
 
+## Versiones del firmware
+
+| Carpeta | Descripción |
+|---|---|
+| Sistema_SCADA_Serial/ | Código original (proyecto de Programación), con funciones y librerías de Arduino (requiere TimerFive). |
+| SCADA_Final_Registros/ | **Versión final** para Sistemas Embebidos: programada por registros del ATmega2560, con HMI local (LCD 20x4 + teclado 4x4). No requiere librerías externas. |
+| SCADA_Final_Registros_SinHMI/ | Misma versión final con HMI_HABILITADA = 0; se usa solo para comparar memoria con el original. |
+
+- Las carpetas control/ArduinoRegistrosV1 a V7 son el historial de desarrollo y se conservan como respaldo.
+- Uso de memoria (Arduino IDE, placa Arduino Mega 2560): original 15 034 B Flash / 587 B SRAM; final sin HMI 11 388 B / 444 B; final con HMI 15 852 B / 1 296 B.
+- Pines de la HMI: ver SCADA_Final_Registros/PINES_LCD_TECLADO.txt. Ruido de relés en el LCD: ver control/SOLUCION_LCD_RUIDO_RELES.txt.
+
 ## Descripción General
 
 Este código Arduino es la versión adaptada del sistema SCADA original para funcionar con comunicación Serial (USB) hacia Raspberry Pi, reemplazando la comunicación Bluetooth del sistema original.
@@ -250,12 +262,12 @@ porcentaje = constrain(porcentaje, 0, 100)
 
 - **IDE**: Arduino IDE 1.8.x o superior
 - **Placa**: Arduino Uno/Mega (Mega recomendado)
-- **Librería**: TimerFive (instalar desde Library Manager)
+- **Librería**: TimerFive (instalar desde Library Manager). Solo se necesita para `Sistema_SCADA_Serial`; las versiones `SCADA_Final_Registros` y `SCADA_Final_Registros_SinHMI` no usan librerías externas.
 
 ### Pasos
 
 1. Abrir `Sistema_SCADA_Serial.ino` en Arduino IDE
-2. Instalar librería TimerFive: `Sketch > Include Library > Manage Libraries > TimerFive`
+2. Instalar librería TimerFive (solo para `Sistema_SCADA_Serial`): `Sketch > Include Library > Manage Libraries > TimerFive`
 3. Seleccionar placa: `Tools > Board > Arduino Mega 2560` (o Arduino Uno)
 4. Seleccionar puerto: `Tools > Port > COM X` (donde esté conectado)
 5. Compilar: `Sketch > Verify/Compile`

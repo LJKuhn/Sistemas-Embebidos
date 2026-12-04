@@ -81,7 +81,7 @@ La sección IC2 comprende la instrumentación de piso de planta, el firmware opt
 
 ### 1.1 Planta Física e Instrumentación Embebida (Arduino Mega 2560)
 
-El firmware de control corre sobre la microarquitectura de 8 bits **Arduino Mega 2560 (ATmega2560)** y está ubicado en [`control/arduino_code/Sistema_SCADA_Serial/Sistema_SCADA_Serial.ino`](file:///c:/General/Cuarto/2°do%20Cuatrimestre/IC%203/Trabajos/Proyecto/IC2-IC3/control/arduino_code/Sistema_SCADA_Serial/Sistema_SCADA_Serial.ino).
+El firmware de control corre sobre la microarquitectura de 8 bits **Arduino Mega 2560 (ATmega2560)** y está ubicado en [`control/arduino_code/Sistema_SCADA_Serial/Sistema_SCADA_Serial.ino`](control/arduino_code/Sistema_SCADA_Serial/Sistema_SCADA_Serial.ino).
 
 #### Aspectos Técnicos de Firmware:
 1. **Gestión de Memoria RAM Dinámica sin Fragmentación**:
@@ -94,6 +94,10 @@ El firmware de control corre sobre la microarquitectura de 8 bits **Arduino Mega
    - Se cuantifican los pulsos mediante rutinas de servicio de interrupción (ISR) atómicas, calculando el caudal instantáneo ($L/min$) mediante el factor $K = 7.5$.
 4. **Control de Actuadores por Aislamiento Galvánico**:
    - El encendido y apagado de bombas centrífugas de 12V, válvulas solenoide y el motor agitador de mezcla se realiza a través de un módulo relé octocoplado de 8 canales con protección por diodos de marcha libre (*flyback*).
+
+### 1.1.1 Versión por registros (Sistemas Embebidos)
+
+El firmware fue readaptado a programación por registros del ATmega2560 y se le agregó una HMI local (LCD 20x4 + teclado 4x4) que convive con el control remoto. La versión final está en [`control/arduino_code/SCADA_Final_Registros`](control/arduino_code/SCADA_Final_Registros); el detalle de las versiones, el uso de memoria y los pines está en [`control/arduino_code/README_ARDUINO.md`](control/arduino_code/README_ARDUINO.md).
 
 ---
 
@@ -131,7 +135,7 @@ A continuación se documenta el patillaje y la asignación exacta de GPIOs en el
 
 ### 1.3 Gateway IoT Edge (Raspberry Pi 4) y Enlace Serie
 
-Ubicado en [`control/raspberry_gateway/`](file:///c:/General/Cuarto/2°do%20Cuatrimestre/IC%203/Trabajos/Proyecto/IC2-IC3/control/raspberry_gateway/), el pasarela *Edge* ejecuta un servicio *daemon* asíncrono en Python ([`arduino_serial.py`](file:///c:/General/Cuarto/2°do%20Cuatrimestre/IC%203/Trabajos/Proyecto/IC2-IC3/control/raspberry_gateway/src/arduino_serial.py) y [`mqtt_client.py`](file:///c:/General/Cuarto/2°do%20Cuatrimestre/IC%203/Trabajos/Proyecto/IC2-IC3/control/raspberry_gateway/src/mqtt_client.py)).
+Ubicado en [`control/raspberry_gateway/`](control/raspberry_gateway/), el pasarela *Edge* ejecuta un servicio *daemon* asíncrono en Python ([`arduino_serial.py`](control/raspberry_gateway/src/arduino_serial.py) y [`mqtt_client.py`](control/raspberry_gateway/src/mqtt_client.py)).
 
 #### Funcionalidades Clave del Gateway Edge:
 1. **Reconexión Automática No Bloqueante**:
@@ -288,9 +292,9 @@ La sección IC3 abarca la arquitectura web full-stack, la persistencia en Postgr
 
 El backend y frontend web están organizados en capas desacopladas mediante estándares de la industria:
 - **Capa Servidora ASGI**: Daphne 4.1 + Django Channels 4.1 para gestión asíncrona de WebSockets en el endpoint `/ws/scada/`.
-- **Capa de Negocio y API REST**: Django 5.1 + Django REST Framework en la carpeta [`mysite/polls/`](file:///c:/General/Cuarto/2°do%20Cuatrimestre/IC%203/Trabajos/Proyecto/IC2-IC3/mysite/polls/).
-- **Worker de Ingesta Background**: Command `mqtt_worker.py` ([`mysite/polls/management/commands/mqtt_worker.py`](file:///c:/General/Cuarto/2°do%20Cuatrimestre/IC%203/Trabajos/Proyecto/IC2-IC3/mysite/polls/management/commands/mqtt_worker.py)) que procesa la telemetría en segundo plano, persiste la información en PostgreSQL y transmite broadcasts asíncronos a todos los clientes web conectados.
-- **Frontend SPA React**: Construido con React 18, TypeScript, Vite, Tailwind CSS y componentes de `shadcn/ui` en [`scada-ui/`](file:///c:/General/Cuarto/2°do%20Cuatrimestre/IC%203/Trabajos/Proyecto/IC2-IC3/scada-ui/).
+- **Capa de Negocio y API REST**: Django 5.1 + Django REST Framework en la carpeta `mysite/polls/`.
+- **Worker de Ingesta Background**: Command `mqtt_worker.py` (`mysite/polls/management/commands/mqtt_worker.py`) que procesa la telemetría en segundo plano, persiste la información en PostgreSQL y transmite broadcasts asíncronos a todos los clientes web conectados.
+- **Frontend SPA React**: Construido con React 18, TypeScript, Vite, Tailwind CSS y componentes de `shadcn/ui` en `scada-ui/`.
 
 ---
 
@@ -319,7 +323,7 @@ $$\text{Empresa (Tenant)} \longrightarrow \text{Planta (Gateway MAC)} \longright
 
 ### 2.3 Motor de Diagramas SCADA Interactivo (`ScadaFlowDiagram.tsx`)
 
-El corazón de la interfaz de usuario reside en el componente [`ScadaFlowDiagram.tsx`](file:///c:/General/Cuarto/2°do%20Cuatrimestre/IC%203/Trabajos/Proyecto/IC2-IC3/scada-ui/src/components/scada/ScadaFlowDiagram.tsx).
+El corazón de la interfaz de usuario reside en el componente `ScadaFlowDiagram.tsx`.
 
 #### Características Técnicas del Canvas SCADA:
 1. **Persistencia Doble Síncrona de Coordenadas**:
