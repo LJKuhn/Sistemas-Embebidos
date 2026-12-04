@@ -261,14 +261,14 @@ porcentaje = constrain(porcentaje, 0, 100)
 ### Requisitos
 
 - **IDE**: Arduino IDE 1.8.x o superior
-- **Placa**: Arduino Uno/Mega (Mega recomendado)
+- **Placa**: Arduino Mega 2560 (obligatorio: el código usa Timer5, PORTA, PORTC e INT4/INT5, que el Uno no tiene)
 - **Librería**: TimerFive (instalar desde Library Manager). Solo se necesita para `Sistema_SCADA_Serial`; las versiones `SCADA_Final_Registros` y `SCADA_Final_Registros_SinHMI` no usan librerías externas.
 
 ### Pasos
 
 1. Abrir `Sistema_SCADA_Serial.ino` en Arduino IDE
 2. Instalar librería TimerFive (solo para `Sistema_SCADA_Serial`): `Sketch > Include Library > Manage Libraries > TimerFive`
-3. Seleccionar placa: `Tools > Board > Arduino Mega 2560` (o Arduino Uno)
+3. Seleccionar placa: `Tools > Board > Arduino Mega 2560`
 4. Seleccionar puerto: `Tools > Port > COM X` (donde esté conectado)
 5. Compilar: `Sketch > Verify/Compile`
 6. Cargar: `Sketch > Upload`

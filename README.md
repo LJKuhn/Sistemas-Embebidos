@@ -90,10 +90,10 @@ El firmware de control corre sobre la microarquitectura de 8 bits **Arduino Mega
 2. **Filtrado Estadístico Dual para Sensores Ultrasónicos HC-SR04**:
    - Las lecturas de nivel en los depósitos de materia prima (Bombo 1, Bombo 2 y Tanque Mezcla) implementan un algoritmo dual: media móvil de 5 muestras combinada con un filtro exponencial de suavizado $\alpha = 0.25$ para eliminar ecos espurios provocados por la turbulencia del fluido.
 3. **Medición de Caudal por Interrupciones de Hardware**:
-   - Los caudalímetros de efecto Hall YF-S201 están conectados directamente a los pines de interrupción externa hardware `INT0` (Pin 2) e `INT1` (Pin 3).
+   - Los caudalímetros de efecto Hall YF-S201 están conectados directamente a los pines de interrupción externa hardware `INT4` (Pin 2) e `INT5` (Pin 3).
    - Se cuantifican los pulsos mediante rutinas de servicio de interrupción (ISR) atómicas, calculando el caudal instantáneo ($L/min$) mediante el factor $K = 7.5$.
-4. **Control de Actuadores por Aislamiento Galvánico**:
-   - El encendido y apagado de bombas centrífugas de 12V, válvulas solenoide y el motor agitador de mezcla se realiza a través de un módulo relé octocoplado de 8 canales con protección por diodos de marcha libre (*flyback*).
+4. **Control de Actuadores por Módulos de Relés**:
+   - El encendido y apagado de las bombas (3 de 5 V DC y 1 de 220 V AC), la electroválvula doble de 220 V AC y el motor mezclador de 5 V DC se realiza a través de dos módulos de 4 relés (7 canales en uso), con lógica activa en bajo.
 
 ### 1.1.1 Versión por registros (Sistemas Embebidos)
 
@@ -113,8 +113,8 @@ A continuación se documenta el patillaje y la asignación exacta de GPIOs en el
 | **HC-SR04 Bombo 2 (Echo)** | Entrada Digital | `Pin 19` | Eco de distancia Bombo 2 |
 | **HC-SR04 Mezcla (Trig)** | Salida Digital | `Pin 20` | Disparo ultrasónico Tanque Mezcla |
 | **HC-SR04 Mezcla (Echo)** | Entrada Digital | `Pin 21` | Eco de distancia Tanque Mezcla |
-| **Caudalímetro 1 (YF-S201)** | Interrupción HW | `Pin 2 (INT0)` | Conteo de pulsos de transferencia Bombo 1 |
-| **Caudalímetro 2 (YF-S201)** | Interrupción HW | `Pin 3 (INT1)` | Conteo de pulsos de transferencia Bombo 2 |
+| **Caudalímetro 1 (YF-S201)** | Interrupción HW | `Pin 2 (INT4)` | Conteo de pulsos de transferencia Bombo 1 |
+| **Caudalímetro 2 (YF-S201)** | Interrupción HW | `Pin 3 (INT5)` | Conteo de pulsos de transferencia Bombo 2 |
 | **Bomba P1 (Bombo 1)** | Salida Relé (DO) | `Pin 4` | Accionamiento bomba de reactivo 1 |
 | **Bomba P2 (Bombo 2)** | Salida Relé (DO) | `Pin 5` | Accionamiento bomba de reactivo 2 |
 | **Bomba Mezcla** | Salida Relé (DO) | `Pin 6` | Vaciamiento / Vaciado de tanque mezcla |
@@ -225,7 +225,7 @@ python control/simulador/gui_simulador.py
 <p align="center">
   <img src="docs/HD/figura%201.png" alt="Maqueta Industrial Circuito Físico" width="90%" />
   <br>
-  <b>Figura 3: Maqueta industrial completa con módulo de relés de 8 canales, sensores ultrasónicos HC-SR04 instalados en los depósitos de materia prima y bomba de reposición</b>
+  <b>Figura 3: Maqueta industrial completa con dos módulos de 4 relés, sensores ultrasónicos HC-SR04 instalados en los depósitos de materia prima y bomba de reposición</b>
 </p>
 
 <br>
@@ -233,7 +233,7 @@ python control/simulador/gui_simulador.py
 <p align="center">
   <img src="docs/HD/figura%202.png" alt="Instalación de Relés y Actuadores" width="90%" />
   <br>
-  <b>Figura 4: Módulo optoacoplado de relés para accionamiento de bombas 12V y electroválvulas de corte</b>
+  <b>Figura 4: Módulos de relés (dos módulos de 4 relés) para accionamiento de bombas de 5 V DC y 220 V AC y electroválvulas de corte</b>
 </p>
 
 <br>
@@ -241,24 +241,24 @@ python control/simulador/gui_simulador.py
 <p align="center">
   <img src="docs/HD/figura%204.png" alt="Caudalímetros e Interrupciones HW" width="90%" />
   <br>
-  <b>Figura 5: Caudalímetros de efecto Hall YF-S201 conectados a las entradas de interrupción hardware INT0 e INT1 del Arduino Mega</b>
+  <b>Figura 5: Caudalímetros de efecto Hall YF-S201 conectados a las entradas de interrupción hardware INT4 e INT5 del Arduino Mega</b>
 </p>
 
 ---
 
-### 1.7 Anexos y Documentación Técnica Requerida (Archivos en la Raíz)
+### 1.7 Anexos y Documentación Técnica Requerida
 
-Para consultar en detalle las especificaciones técnicas completas y los informes complementarios requeridos por la cátedra, acceder a los archivos ubicados en la raíz del repositorio:
+Para consultar en detalle las especificaciones técnicas completas y los informes complementarios requeridos por la cátedra, acceder a los siguientes documentos (los tres primeros están en el repositorio [`Programacion`](https://github.com/LJKuhn/Programacion)):
 
-* 🛠️ [**`INSTALACION.md`**](INSTALACION.md): Manual paso a paso de instalación y puesta en marcha con Docker Compose.
-* ⚡ [**`quickstart.md`**](quickstart.md): Guía de arranque rápido en 1 comando.
-* 🔌 [**`MQTT_TOPICS_REFERENCE.md`**](MQTT_TOPICS_REFERENCE.md): Contrato exhaustivo de tópicos MQTT en 4 niveles y cargas útiles JSON.
-* 🔌 [**`DIAGRAMA_PINES_Y_CABLEADO.md`**](DIAGRAMA_PINES_Y_CABLEADO.md): Esquemático de pines de Arduino Mega 2560 (pines 2 al 21), sensores ultrasónicos HC-SR04, caudalímetros YF-S201 y módulo de relés optoacoplados.
-* 📊 [**`DIAGRAMAS_Y_ENDPOINTS_IC3.md`**](DIAGRAMAS_Y_ENDPOINTS_IC3.md): Diagramas de secuencia compactos de 8 componentes para ingesta de telemetría y ejecución de comandos, junto a la matriz completa de endpoints DRF.
-* 🔒 [**`SECCIONES_11_Y_12_INFORME.md`**](SECCIONES_11_Y_12_INFORME.md): Configuración de QoS 1, Retain, Last Will, autenticación `passwd`, control de acceso ACL, tolerancia a 5 contingencias de falla y protección de tarjeta flash microSD.
-* 🌿 [**`GIT_REPO_SETUP_GUIDE.md`**](GIT_REPO_SETUP_GUIDE.md): Guía de configuración Git, convención de ramas y Pull Requests para el repositorio oficial `202609-IC2-kuhn-palomeque`.
-* ✉️ [**`PLANTILLA_CORREO_ENTREGA.md`**](PLANTILLA_CORREO_ENTREGA.md): Formato estándar de correo para notificación de entrega a los profesores.
-* 📄 [**`Trabajo_Final_IC2-IC3-Kuhn-Palomeque.docx`**](Trabajo_Final_IC2-IC3-Kuhn-Palomeque.docx): Documento editable en Microsoft Word con el informe final consolidado.
+* 🛠️ [**`INSTALACION.md`**](https://github.com/LJKuhn/Programacion/blob/main/INSTALACION.md): Manual paso a paso de instalación y puesta en marcha con Docker Compose.
+* ⚡ [**`quickstart.md`**](https://github.com/LJKuhn/Programacion/blob/main/quickstart.md): Guía de arranque rápido en 1 comando.
+* 🔌 [**`MQTT_TOPICS_REFERENCE.md`**](https://github.com/LJKuhn/Programacion/blob/main/MQTT_TOPICS_REFERENCE.md): Contrato exhaustivo de tópicos MQTT en 4 niveles y cargas útiles JSON.
+* 🔌 **`DIAGRAMA_PINES_Y_CABLEADO.md`** (documento del proyecto IC2-IC3, no incluido en este repositorio): Esquemático de pines de Arduino Mega 2560 (pines 2 al 21), sensores ultrasónicos HC-SR04, caudalímetros YF-S201 y módulos de relés.
+* 📊 **`DIAGRAMAS_Y_ENDPOINTS_IC3.md`** (documento del proyecto IC2-IC3, no incluido en este repositorio): Diagramas de secuencia compactos de 8 componentes para ingesta de telemetría y ejecución de comandos, junto a la matriz completa de endpoints DRF.
+* 🔒 **`SECCIONES_11_Y_12_INFORME.md`** (documento del proyecto IC2-IC3, no incluido en este repositorio): Configuración de QoS 1, Retain, Last Will, autenticación `passwd`, control de acceso ACL, tolerancia a 5 contingencias de falla y protección de tarjeta flash microSD.
+* 🌿 **`GIT_REPO_SETUP_GUIDE.md`** (documento del proyecto IC2-IC3, no incluido en este repositorio): Guía de configuración Git, convención de ramas y Pull Requests para el repositorio oficial `202609-IC2-kuhn-palomeque`.
+* ✉️ **`PLANTILLA_CORREO_ENTREGA.md`** (documento del proyecto IC2-IC3, no incluido en este repositorio): Formato estándar de correo para notificación de entrega a los profesores.
+* 📄 **`Trabajo_Final_IC2-IC3-Kuhn-Palomeque.docx`** (documento del proyecto IC2-IC3, no incluido en este repositorio): Documento editable en Microsoft Word con el informe final consolidado.
 
 ---
 
@@ -421,7 +421,7 @@ El sistema garantiza seguridad de grado industrial mediante dos pilares:
 
 ## 📦 PARTE III: MANUAL DE INSTALACIÓN Y DESPLIEGUE DOCKER
 
-Para acceder al manual extendido paso a paso y la guía de comandos simplificados, consultar [`INSTALACION.md`](INSTALACION.md) y [`quickstart.md`](quickstart.md) ubicados en la raíz del proyecto.
+Para acceder al manual extendido paso a paso y la guía de comandos simplificados, consultar [`INSTALACION.md`](https://github.com/LJKuhn/Programacion/blob/main/INSTALACION.md) y [`quickstart.md`](https://github.com/LJKuhn/Programacion/blob/main/quickstart.md) en el repositorio `Programacion`.
 
 ### 3.1 Requisitos Previos
 - **Docker Desktop** v24.0+ y **Docker Compose** v2.20+.
